@@ -10,14 +10,7 @@ const memoria = {
   get: () => { try { return localStorage.getItem(clave); } catch { return null; } },
   set: (v) => { try { v ? localStorage.setItem(clave, v) : localStorage.removeItem(clave); } catch {} },
 };
-
-// El enlace privado trae el token tras la almohadilla (no se envía al servidor).
-const privado = location.hash.match(/^#yo=([a-f0-9-]{36})$/)?.[1];
-if (privado) {
-  memoria.set(privado);
-  history.replaceState(null, "", location.pathname);
-}
-let token = privado ?? memoria.get() ?? "";
+let token = memoria.get() ?? "";
 
 let pintado = "";
 let abierta = false;
@@ -56,9 +49,13 @@ async function accion(boton, tarea) {
   finally { boton.disabled = false; }
 }
 
-async function copiar(texto, mensaje) {
-  try { await navigator.clipboard.writeText(texto); avisar(mensaje); }
-  catch { prompt("Copia este enlace:", texto); }
+// Cabecera arriba, contenido en medio y botones anclados abajo.
+function pantalla({ titulo, subtitulo, contenido = [], pie = [] }) {
+  app.replaceChildren(
+    el("header", {}, el("h1", {}, titulo), subtitulo && el("p", { className: "suave" }, subtitulo)),
+    el("section", { className: "contenido" }, el("div", { className: "centro" }, ...contenido)),
+    el("footer", { className: "pie" }, ...pie),
+  );
 }
 
 function formulario({ etiqueta, ejemplo, boton, maximo, obligatorio, alEnviar }) {
@@ -75,19 +72,27 @@ function formulario({ etiqueta, ejemplo, boton, maximo, obligatorio, alEnviar })
   }, campo, enviar);
 }
 
+function papeletas(nombres, { yo, decorativas } = {}) {
+  return el("ul", { className: `papeletas${decorativas ? " decorativas" : ""}`, ariaHidden: decorativas },
+    ...nombres.map((nombre) =>
+      el("li", { className: "sombra" },
+        el("div", { className: "papel" }, nombre + (nombre === yo ? " (tú)" : "")))));
+}
+
 function inicio(error) {
-  app.replaceChildren(
-    el("h1", {}, "Amigo invisible"),
-    el("p", {}, error ?? "Crea un grupo, comparte el enlace y sortead. Sin cuentas."),
-    formulario({
+  pantalla({
+    titulo: "Amigo invisible",
+    subtitulo: error ?? "Crea un grupo, comparte el enlace y sortead. Sin cuentas.",
+    contenido: [papeletas(["Ana", "Luis", "Marta", "Pablo"], { decorativas: true })],
+    pie: [formulario({
       etiqueta: "Nombre del grupo", ejemplo: "Nombre del grupo (opcional)",
       boton: "Crear grupo", maximo: 40,
       alEnviar: async (nombre) => {
         const { id } = await api("", { nombre });
         location.assign(`/g/${id}`);
       },
-    }),
-  );
+    })],
+  });
 }
 
 async function compartir() {
@@ -96,47 +101,28 @@ async function compartir() {
     try { await navigator.share({ title: "Amigo invisible", url }); return; }
     catch (e) { if (e.name === "AbortError") return; }
   }
-  await copiar(url, "Enlace copiado");
-}
-
-function apuntados(grupo) {
-  return el("ul", { className: "papeletas" }, ...grupo.personas.map((nombre) =>
-    el("li", { className: "sombra" },
-      el("div", { className: "papel" }, nombre + (nombre === grupo.yo ? " (tú)" : "")))));
+  try { await navigator.clipboard.writeText(url); avisar("Enlace copiado"); }
+  catch { prompt("Copia este enlace:", url); }
 }
 
 function antesDelSorteo(grupo) {
   const n = grupo.personas.length;
   const faltan = grupo.minimo - n;
-  const cuantos = n === 0 ? "Todavía no hay nadie" : n === 1 ? "1 persona apuntada" : `${n} personas apuntadas`;
+  const botonCompartir = el("button", { className: "secundario", onclick: compartir }, "Compartir enlace del grupo");
 
-  const sortear = el("button", {
-    disabled: faltan > 0,
-    onclick: (e) => {
-      if (!confirm(`¿Sorteamos entre ${n} personas? Después ya no podrá entrar nadie.`)) return;
-      accion(e.target, async () => { await api(`/${id}/sortear`, {}); await actualizar(); });
-    },
-  }, "Sortear");
-
-  return [
-    el("p", { className: "suave" }, cuantos),
-    !grupo.yo && formulario({
-      etiqueta: "Tu nombre", ejemplo: "Escribe tu nombre", boton: "Meter mi papeleta",
-      maximo: 24, obligatorio: true,
-      alEnviar: async (nombre) => {
-        const datos = await api(`/${id}/unirse`, { nombre });
-        token = datos.token;
-        memoria.set(token);
-        await actualizar();
-      },
-    }),
-    apuntados(grupo),
-    el("div", { className: "acciones" },
-      grupo.yo && sortear,
-      grupo.yo && faltan > 0 && el("p", { className: "suave" },
+  const pie = grupo.yo
+    ? [
+      faltan > 0 && el("p", { className: "suave" },
         faltan === 1 ? "Falta 1 persona para poder sortear" : `Faltan ${faltan} personas para poder sortear`),
-      el("button", { className: "secundario", onclick: compartir }, "Compartir enlace del grupo"),
-      grupo.yo && el("button", {
+      el("button", {
+        disabled: faltan > 0,
+        onclick: (e) => {
+          if (!confirm(`¿Sorteamos entre ${n} personas? Después ya no podrá entrar nadie.`)) return;
+          accion(e.target, async () => { await api(`/${id}/sortear`, {}); await actualizar(); });
+        },
+      }, "Sortear"),
+      botonCompartir,
+      el("button", {
         className: "enlace",
         onclick: (e) => accion(e.target, async () => {
           await api(`/${id}/salir`, {});
@@ -145,52 +131,67 @@ function antesDelSorteo(grupo) {
           await actualizar();
         }),
       }, "Quitar mi papeleta"),
-    ),
-  ];
+    ]
+    : [
+      formulario({
+        etiqueta: "Tu nombre", ejemplo: "Escribe tu nombre", boton: "Meter mi papeleta",
+        maximo: 24, obligatorio: true,
+        alEnviar: async (nombre) => {
+          const datos = await api(`/${id}/unirse`, { nombre });
+          token = datos.token;
+          memoria.set(token);
+          await actualizar();
+        },
+      }),
+      botonCompartir,
+    ];
+
+  return {
+    subtitulo: n === 0 ? "Todavía no hay nadie" : n === 1 ? "1 persona apuntada" : `${n} personas apuntadas`,
+    contenido: [n ? papeletas(grupo.personas, { yo: grupo.yo }) : el("p", { className: "suave" }, "Mete tu papeleta y comparte el enlace")],
+    pie,
+  };
 }
 
 function despuesDelSorteo(grupo) {
   if (!grupo.regalaA) {
-    return [
-      el("p", {}, "El sorteo ya está hecho."),
-      el("p", { className: "suave" },
-        "Para ver tu papeleta abre el enlace en el mismo móvil y navegador con el que te apuntaste, o usa tu enlace privado."),
-      apuntados(grupo),
-    ];
+    return {
+      subtitulo: "El sorteo ya está hecho",
+      contenido: [
+        el("p", { className: "suave" }, "Tu papeleta solo se ve desde el móvil y el navegador con el que te apuntaste."),
+        papeletas(grupo.personas),
+      ],
+    };
   }
 
   // La imagen se prepara ya: el menú de compartir exige abrirse justo al tocar.
   const imagen = crearImagen({ grupo: grupo.nombre, yo: grupo.yo, regalaA: grupo.regalaA });
-  const guardar = el("button", { hidden: !abierta, onclick: () => guardarImagen(imagen, avisar) }, "Guardar en fotos");
 
-  const papel = el("button", { className: "papel" });
-  const pintarPapel = () => {
-    papel.classList.toggle("doblada", !abierta);
-    papel.replaceChildren(...(abierta
-      ? [el("span", { className: "suave" }, `${grupo.yo}, te ha tocado`), el("strong", {}, grupo.regalaA)]
-      : [el("strong", {}, grupo.yo), el("span", { className: "suave" }, "Toca para desdoblar tu papeleta")]));
-    guardar.hidden = !abierta;
-  };
-  papel.onclick = () => {
-    abierta = !abierta;
-    pintarPapel();
-    papel.classList.remove("abrir");
-    void papel.offsetWidth; // reinicia la animación
-    papel.classList.add("abrir");
-  };
-  pintarPapel();
+  const span = (clase, ...hijos) => el("span", { className: clase }, ...hijos);
+  const nota = el("button", { className: "nota" },
+    span("hoja",
+      span("mitad sombra", span("papel", el("strong", {}, grupo.regalaA))),
+      span("solapa",
+        span("cara frente sombra", span("papel", span("suave", `${grupo.yo}, te ha tocado`))),
+        span("cara dorso sombra", span("papel",
+          span("para", "Para"),
+          el("strong", {}, grupo.yo),
+          span("tocar", "Toca para abrirla"))))));
 
-  return [
-    el("p", { className: "suave" }, "¡Sorteo hecho! Que no te vea nadie."),
-    el("div", { className: "sombra resultado" }, papel),
-    el("div", { className: "acciones" },
-      guardar,
-      el("button", {
-        className: "enlace",
-        onclick: () => copiar(`${location.origin}/g/${id}#yo=${token}`, "Enlace privado copiado. No lo compartas"),
-      }, "Copiar mi enlace privado"),
-    ),
-  ];
+  const pista = el("p", { className: "suave" });
+  const boton = el("button");
+  const pintar = () => {
+    nota.classList.toggle("doblada", !abierta);
+    nota.ariaLabel = abierta ? `Te ha tocado ${grupo.regalaA}. Toca para doblar` : "Desdoblar mi papeleta";
+    pista.textContent = abierta ? "¡Que no te vea nadie!" : "";
+    boton.textContent = abierta ? "Guardar en fotos" : "Desdoblar papeleta";
+  };
+  const alternar = () => { abierta = !abierta; pintar(); };
+  nota.onclick = alternar;
+  boton.onclick = () => (abierta ? guardarImagen(imagen, avisar) : alternar());
+  pintar();
+
+  return { subtitulo: "¡Sorteo hecho!", contenido: [nota, pista], pie: [boton] };
 }
 
 async function actualizar() {
@@ -199,7 +200,7 @@ async function actualizar() {
     grupo = await api(`/${id}`);
   } catch (e) {
     if (e.status === 404) return inicio("Ese grupo no existe o ha caducado. Puedes crear otro.");
-    if (!pintado) app.replaceChildren(el("p", {}, e.message));
+    if (!pintado) pantalla({ titulo: "Amigo invisible", subtitulo: e.message });
     return;
   }
 
@@ -211,10 +212,10 @@ async function actualizar() {
   const escrito = app.querySelector("input")?.value;
   const teniaFoco = document.activeElement?.tagName === "INPUT";
   document.title = grupo.nombre ? `${grupo.nombre} · Amigo invisible` : "Amigo invisible";
-  app.replaceChildren(
-    el("h1", {}, grupo.nombre || "Amigo invisible"),
-    ...(grupo.sorteado ? despuesDelSorteo(grupo) : antesDelSorteo(grupo)).filter(Boolean),
-  );
+  pantalla({
+    titulo: grupo.nombre || "Amigo invisible",
+    ...(grupo.sorteado ? despuesDelSorteo(grupo) : antesDelSorteo(grupo)),
+  });
   const campo = app.querySelector("input");
   if (campo && escrito) campo.value = escrito;
   if (campo && teniaFoco) campo.focus();

@@ -9,7 +9,7 @@ Web para sortear el amigo invisible con un enlace, sin cuentas.
 3. Con 3 o más, cualquiera del grupo pulsa **Sortear**.
 4. Cada uno desdobla su papeleta y la guarda en fotos.
 
-Cada papeleta solo se ve desde el navegador con el que se apuntó esa persona, o con su enlace privado.
+Cada papeleta solo se ve desde el navegador con el que se apuntó esa persona.
 Los grupos se borran solos a los 120 días.
 
 ## Desarrollo
