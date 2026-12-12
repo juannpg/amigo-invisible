@@ -1,0 +1,11 @@
+{
+  "name": "amigo-invisible",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22" }
+}

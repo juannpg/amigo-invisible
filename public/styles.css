@@ -1,0 +1,161 @@
+@font-face {
+  font-family: "Caveat";
+  src: url("/caveat.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  --texto: #2f2b28;
+  --suave: #8a837c;
+  --linea: #e9e5df;
+  --acento: #b4544a;
+  --papel: #fffdf6;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--texto);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+main {
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+  text-align: center;
+}
+
+h1 { font: 600 2.6rem/1.1 "Caveat", cursive; margin: 0 0 .5rem; overflow-wrap: anywhere; }
+p { margin: .25rem 0; }
+.suave { color: var(--suave); font-size: .92rem; }
+
+form { display: flex; flex-direction: column; gap: .75rem; margin-top: 1.5rem; }
+
+input {
+  font: inherit;
+  padding: .85rem 1rem;
+  border: 1px solid var(--linea);
+  border-radius: .8rem;
+  text-align: center;
+  width: 100%;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: .85rem 1.25rem;
+  border-radius: .8rem;
+  border: 1px solid var(--acento);
+  background: var(--acento);
+  color: #fff;
+  cursor: pointer;
+}
+button.secundario { background: #fff; color: var(--texto); border-color: var(--linea); }
+button.enlace {
+  background: none; border: 0; color: var(--suave);
+  font-weight: 400; font-size: .9rem; text-decoration: underline; padding: .5rem;
+}
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+.acciones { display: flex; flex-direction: column; gap: .75rem; margin-top: 1.5rem; }
+
+/* --- papeletas ---------------------------------------------------------- */
+
+/* La sombra va en el envoltorio: clip-path recortaría la del propio papel. */
+.sombra {
+  filter: drop-shadow(0 1px 1px rgb(60 45 20 / .12)) drop-shadow(0 5px 10px rgb(60 45 20 / .10));
+  transform: rotate(var(--giro, 0deg));
+}
+
+.papel {
+  background:
+    repeating-linear-gradient(transparent 0 27px, rgb(90 130 180 / .09) 27px 28px),
+    var(--papel);
+  /* bordes rasgados arriba y abajo */
+  clip-path: polygon(
+    0 5px, 7% 1px, 15% 6px, 24% 2px, 33% 5px, 42% 0, 51% 4px, 61% 1px, 70% 6px, 79% 2px, 88% 5px, 95% 1px, 100% 4px,
+    100% calc(100% - 4px), 93% calc(100% - 1px), 85% calc(100% - 6px), 76% 100%, 67% calc(100% - 4px), 58% calc(100% - 1px),
+    48% calc(100% - 6px), 39% calc(100% - 2px), 30% calc(100% - 5px), 21% 100%, 12% calc(100% - 4px), 5% calc(100% - 1px), 0 calc(100% - 5px)
+  );
+}
+
+.papeletas {
+  list-style: none;
+  padding: 0;
+  margin: 1.75rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .9rem;
+}
+.papeletas li { animation: caer .35s ease-out; }
+.papeletas li:nth-child(3n+1) { --giro: -2.5deg; }
+.papeletas li:nth-child(3n+2) { --giro: 1.8deg; }
+.papeletas li:nth-child(3n) { --giro: -.8deg; }
+.papeletas .papel {
+  font: 600 1.5rem/1.2 "Caveat", cursive;
+  padding: .7rem 1.2rem;
+  min-width: 6rem;
+  overflow-wrap: anywhere;
+}
+
+.resultado { margin: 2rem auto 0; max-width: 19rem; --giro: -1.2deg; }
+.resultado .papel {
+  width: 100%;
+  min-height: 15rem;
+  border: 0;
+  border-radius: 0;
+  padding: 2rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto);
+  font-weight: 400;
+}
+.resultado strong { font: 600 3.2rem/1.1 "Caveat", cursive; overflow-wrap: anywhere; max-width: 100%; }
+.resultado .doblada {
+  background:
+    linear-gradient(to bottom, transparent 49.5%, rgb(60 45 20 / .10) 50%, rgb(255 255 255 / .9) 51%, transparent 56%),
+    linear-gradient(to right, transparent 49.5%, rgb(60 45 20 / .07) 50%, transparent 54%),
+    var(--papel);
+  cursor: pointer;
+}
+.abrir { animation: desdoblar .5s ease-out; }
+
+#aviso {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: .7rem 1rem;
+  border-radius: .8rem;
+  background: var(--texto);
+  color: #fff;
+  font-size: .92rem;
+  text-align: center;
+}
+
+dialog {
+  border: 0;
+  border-radius: 1rem;
+  padding: 1rem;
+  max-width: min(22rem, calc(100% - 2rem));
+  text-align: center;
+  box-shadow: 0 20px 60px rgb(0 0 0 / .2);
+}
+dialog img { width: 100%; height: auto; border-radius: .5rem; }
+
+@keyframes caer { from { opacity: 0; translate: 0 -12px; } }
+@keyframes desdoblar { from { transform: scaleY(.1); opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
