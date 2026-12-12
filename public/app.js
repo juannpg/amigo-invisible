@@ -116,10 +116,7 @@ function antesDelSorteo(grupo) {
         faltan === 1 ? "Falta 1 persona para poder sortear" : `Faltan ${faltan} personas para poder sortear`),
       el("button", {
         disabled: faltan > 0,
-        onclick: (e) => {
-          if (!confirm(`¿Sorteamos entre ${n} personas? Después ya no podrá entrar nadie.`)) return;
-          accion(e.target, async () => { await api(`/${id}/sortear`, {}); await actualizar(); });
-        },
+        onclick: (e) => accion(e.target, async () => { await api(`/${id}/sortear`, {}); await actualizar(); }),
       }, "Sortear"),
       botonCompartir,
       el("button", {
